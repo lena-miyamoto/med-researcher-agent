@@ -308,6 +308,52 @@ class TestScihubHtmlParsing:
 
 
 # ---------------------------------------------------------------------------
+# Europe PMC full-text resolution
+# ---------------------------------------------------------------------------
+
+
+class TestFetchFulltextXml:
+    def test_pmid_record_resolves_pmcid_before_fulltext_request(self):
+        calls = []
+
+        def fake_epmc_fetch(module, params, timeout=60):
+            calls.append((module, params))
+            if module == "search":
+                return json.dumps({"resultList": {"result": [{"pmcid": "PMC12804154"}]}})
+            return "<article><body><p>Open access text.</p></body></article>"
+
+        xml, record_used = paper.fetch_fulltext_xml("MED:41551064", fetch_func=fake_epmc_fetch)
+
+        assert "<article" in xml
+        assert record_used == "PMC12804154"
+        assert calls[0][0] == "search"
+        assert calls[0][1]["query"] == "EXT_ID:41551064 AND SRC:MED"
+        assert calls[1] == ("PMC12804154/fullTextXML", {})
+
+    def test_pmid_record_without_pmcid_raises(self):
+        def fake_epmc_fetch(module, params, timeout=60):
+            if module == "search":
+                return json.dumps({"resultList": {"result": []}})
+            raise AssertionError("fullTextXML must not be requested without a PMCID")
+
+        with pytest.raises(RuntimeError, match="no PMCID"):
+            paper.fetch_fulltext_xml("MED:41551064", fetch_func=fake_epmc_fetch)
+
+    def test_pmcid_record_is_requested_directly(self):
+        calls = []
+
+        def fake_epmc_fetch(module, params, timeout=60):
+            calls.append(module)
+            return "<article><body><p>Open access text.</p></body></article>"
+
+        xml, record_used = paper.fetch_fulltext_xml("PMC12804154", fetch_func=fake_epmc_fetch)
+
+        assert "<article" in xml
+        assert record_used == "PMC12804154"
+        assert calls == ["PMC12804154/fullTextXML"]
+
+
+# ---------------------------------------------------------------------------
 # Source chain order (download_paper with monkeypatched network)
 # ---------------------------------------------------------------------------
 
@@ -463,7 +509,10 @@ class TestSourceChainOrder:
         monkeypatch.setattr(
             paper,
             "fetch_fulltext_xml",
-            lambda epmc_record, fetch_func=None: "<article><body><p>Text.</p></body></article>",
+            lambda epmc_record, fetch_func=None: (
+                "<article><body><p>Text.</p></body></article>",
+                "PMC35350465",
+            ),
         )
         monkeypatch.setattr(
             paper, "fetch_unpaywall_pdf_url", lambda doi, email=None, fetch_url_func=None: None
@@ -491,7 +540,7 @@ class TestSourceChainOrder:
 
         def fake_fulltext_xml(epmc_record, fetch_func=None):
             epmc_calls.append(epmc_record)
-            return "<article><body><p>Open access text.</p></body></article>"
+            return "<article><body><p>Open access text.</p></body></article>", "PMC35350465"
 
         monkeypatch.setattr(paper, "fetch_fulltext_xml", fake_fulltext_xml)
         monkeypatch.setattr(

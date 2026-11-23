@@ -454,17 +454,46 @@ def resolve_metadata(
 # ---------------------------------------------------------------------------
 
 
+def resolve_pmcid(pmid, fetch_func=None):
+    """Resolve a PMID to its PMCID via the Europe PMC search API.
+
+    The fullTextXML endpoint only accepts a PMCID, so a ``MED:<pmid>`` record
+    must be converted first. Returns the PMCID, or None when the record has
+    no PMC full text.
+    """
+    fetch = fetch_func or utils.fetch_europe_pmc
+    params = {
+        "query": f"EXT_ID:{pmid} AND SRC:MED",
+        "resultType": "core",
+        "format": "json",
+        "pageSize": "1",
+    }
+    raw = fetch("search", params)
+    results = json.loads(raw).get("resultList", {}).get("result", [])
+    if not results:
+        return None
+    return results[0].get("pmcid") or None
+
+
 def fetch_fulltext_xml(epmc_record, fetch_func=None):
     """Fetch the Europe PMC fullTextXML for an open-access record.
 
-    Returns the JATS XML string; raises RuntimeError when the record has no
-    open-access full text (HTTP 404) and ValueError on a malformed response.
+    A ``MED:<pmid>`` record is resolved to its PMCID first because the
+    fullTextXML endpoint rejects PMID identifiers with HTTP 500. Returns
+    ``(xml_string, record_used)``; raises RuntimeError when the record has no
+    open-access full text and ValueError on a malformed response.
     """
     fetch = fetch_func or utils.fetch_europe_pmc
+    if epmc_record.upper().startswith("MED:"):
+        pmid = epmc_record.split(":", 1)[1]
+        pmcid = resolve_pmcid(pmid, fetch)
+        if not pmcid:
+            raise RuntimeError(f"no PMCID for Europe PMC full text: {epmc_record}")
+        epmc_record = pmcid
     raw = fetch(f"{epmc_record}/fullTextXML", {})
     if "<article" not in raw.lower():
         raise ValueError(f"Europe PMC fullTextXML response is not an article for {epmc_record}")
-    return raw
+    return raw, epmc_record
 
 
 def fulltext_xml_to_text(xml_string):
@@ -914,14 +943,14 @@ def download_paper(
         provenance["pdf_source"] = "direct-url"
         provenance["pdf_url"] = resolved["direct_pdf_url"]
 
-    # 2. Europe PMC fullTextXML (open-access text). PMID-resolved records use
-    #    the MED:<pmid> alias so PubMed-only records get an open-access attempt.
+    # 2. Europe PMC fullTextXML (open-access text). PMID-resolved records are
+    #    converted to their PMCID first; the endpoint rejects MED:<pmid>.
     epmc_record = resolved.get("epmc_record") or (
         f"MED:{resolved['pmid']}" if resolved.get("pmid") else None
     )
     if text is None and not fetched_pdf and epmc_record:
         try:
-            xml_string = fetch_fulltext_xml(
+            xml_string, fulltext_record = fetch_fulltext_xml(
                 epmc_record,
                 fetch_func=epmc_fetch_func or utils.fetch_europe_pmc,
             )
@@ -931,7 +960,7 @@ def download_paper(
                 {
                     "source": "europe-pmc-fulltext",
                     "outcome": "ok",
-                    "detail": f"https://www.ebi.ac.uk/europepmc/webservices/rest/{epmc_record}/fullTextXML",
+                    "detail": f"https://www.ebi.ac.uk/europepmc/webservices/rest/{fulltext_record}/fullTextXML",
                 }
             )
         except (RuntimeError, ValueError) as exc:
