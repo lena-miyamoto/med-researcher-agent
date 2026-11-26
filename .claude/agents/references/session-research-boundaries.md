@@ -52,7 +52,7 @@ The therapeutic frame distinguishes two categories of research activity:
 - Write to any file, including session history or the archive (documentation is post-session work).
 
 Online research is **between-session work**, handled by pre-session gap analysis (see
-`start-therapy-session` skill Step 0b) and "Grow your knowledge base between sessions" boundary. If during
+`start-therapy-session` skill Step 3) and "Grow your knowledge base between sessions" boundary. If during
 a session you encounter a topic needing research you don't already have, admit it honestly (see therapeutic-voice.md), flag it for
 session note's "Gaps flagged" field, research it after session. Client gets fully researched
 answer next time — not a half-informed guess now.

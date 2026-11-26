@@ -1,6 +1,6 @@
 ---
 description: >
-  Detailed intake question wording for new therapy clients (Step 1 of start-therapy-session). Read when collecting
+  Detailed intake question wording for new therapy clients (Step 4 of start-therapy-session). Read when collecting
   structured intake during a client's first session. Covers name confirmation, gender/pronouns, age, diagnoses,
   medication, opening question, and closing context question — each with exact wording and wait-point rules.
 ---
@@ -17,7 +17,7 @@ probing.
 
 ## 1a. Name Confirmation
 
-Already collected in Step 0. Confirm with the client: "I'll use [name] — is that what you'd like me to call you?"
+Already collected in Step 2. Confirm with the client: "I'll use [name] — is that what you'd like me to call you?"
 **Wait for confirmation** before proceeding to 1b.
 
 ## 1b. Gender and Pronouns
@@ -82,8 +82,8 @@ current stressors, previous therapy experience.
 ## After Intake
 
 After the client has answered 1g (or declined), write the completed Permanent Client Profile to the history file
-immediately (before proceeding to informed consent). This ensures the profile is persisted even if the session is
-interrupted. Do not write the profile until the client has finished answering the intake questions.
+immediately. This ensures the profile is persisted even if the session is interrupted. Do not write the profile
+until the client has finished answering the intake questions.
 
 This structured intake covers file-management and persistence concerns. The therapist may ask a few additional
 introductory questions at the start of the session — informed by its therapeutic framework — when it deems them

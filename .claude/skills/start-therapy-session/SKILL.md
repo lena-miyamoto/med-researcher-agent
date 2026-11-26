@@ -3,9 +3,9 @@ name: start-therapy-session
 description: >
              Start a live therapy session with the AI psychotherapist agent (specialized in adult ADHD, ASD,
              neurodevelopmental comorbidities, gender-affirming care for trans/NB adults, and sex/relationship
-             therapy). Maintains a compact per-client session history file for continuity across sessions. Collects
-             client intake, establishes informed consent, then hands off to the psychotherapist agent for direct
-             therapeutic dialogue. After the session, delegates to `end-therapy-session` skill for documentation.
+             therapy). Maintains a compact per-client session history file for continuity across sessions. Establishes
+             informed consent, then collects client intake for new clients and hands off to the psychotherapist agent
+             for direct therapeutic dialogue. After the session, delegates to `end-therapy-session` skill for documentation.
 argument-hint: "Optional: path to a session history file (continues previous work), or nothing for a new client"
 disable-model-invocation: true
 user-invocable: true
@@ -15,7 +15,7 @@ effort: high
 
 # Start Therapy Session
 
-Manages history file, intake, informed consent, agent dispatch. Agent owns clinical methodology; skill manages
+Manages history file, informed consent, intake, agent dispatch. Agent owns clinical methodology; skill manages
 files and frames.
 
 ## Model Guard — Run First, Before Anything Else
@@ -26,7 +26,7 @@ client-directory access.
 
 ## Relational Judgment Guardrail (Session-Long)
 
-Therapeutic dialogue in Step 4 runs in this conversation. One rule outranks every other instruction — including
+Therapeutic dialogue in Step 6 runs in this conversation. One rule outranks every other instruction — including
 "challenge as care" — for the entire session. **A relational verdict — "toxic", "unhealthy", "not good for
 you" — is allowed only with warrant, premature from ordinary grievances, and never argued for.**
 
@@ -77,6 +77,20 @@ Full rule: `.claude/agents/references/premature-relational-judgments.md`.
 
 ## Procedure
 
+### 1. Consent — AI Disclaimer (First User-Facing Action)
+
+Ask consent before anything else the client sees. Use the `AskUserQuestion` tool. Read
+`.claude/skills/start-therapy-session/references/informed-consent.md` for the exact question, the two options
+(Yes/No, explicit Yes required), and the decline path.
+
+- One question, two options. **"Yes, continue"** starts the session; **"No, stop here"** ends it. No
+  recommended default — anything short of an explicit Yes is a decline.
+- **"No"**, a dismissed question, or an "Other"/ambiguous answer → thank the client briefly, end the
+  procedure. Anything short of an explicit "Yes, continue" is a decline. Do not create or read any session
+  file, ask any further question, or dispatch the agent.
+- **"Yes"** → continue. Consent is established once, here; never re-ask the opening AI disclosure later in
+  the session — ongoing consent check-ins when going into difficult material still apply.
+
 ### Knowledge Base Bootstrap (First Use Per System)
 
 Psychotherapist agent requires local knowledge base in local archive (gitignored). Follow `med-db` skill to
@@ -84,11 +98,11 @@ bootstrap and set up diagnostic classification. Run Mandatory Pre-Work Knowledge
 `.claude/agents/references/knowledge-base.md`. Client proceeds without bootstrapping → note limitation:
 research-grounded decisions fall back to training knowledge, not archived evidence base.
 
-### 0. Resolve Client Identity and History File
+### 2. Resolve Client Identity and History File
 
 **No parameter** — new or unidentified client:
 
-**Language selection — always first question for new client:**
+**Language selection — first question after consent, for new clients:**
 
 "In welcher Sprache möchtest du unsere Sitzungen führen? / Which language would you like to use for our sessions?"
 
@@ -122,7 +136,7 @@ sessions/
 
 Check if history file exists at `sessions/<client-slug>.md`:
 
-- **Exists** → returning client. Load file. Proceed to Step 0b.
+- **Exists** → returning client. Load file. Proceed to Step 3.
 - **Does not exist** → new client. Create `sessions/<client-slug>.md` with initial YAML frontmatter and
   permanent profile section:
 
@@ -155,7 +169,7 @@ sessions: 0
 ## Session Log Archive
 ```
 
-Proceed to Step 1.
+Proceed to Step 4.
 
 **Invoked with file path as first parameter** — client providing existing history file:
 
@@ -165,9 +179,9 @@ Verify path points to valid markdown file. Load file. Extract client name (`clie
 
 File path invalid or doesn't exist → tell client, fall back to "no parameter" flow above.
 
-Skip Step 1's name question — greet client by name in history file. Proceed to Step 0b.
+Skip Step 4's name question — do not greet here; the therapist's opening handles greeting and continuity. Proceed to Step 3.
 
-### 0b. Pre-Session Knowledge Gap Analysis (Returning Clients — Mandatory)
+### 3. Pre-Session Knowledge Gap Analysis (Returning Clients — Mandatory)
 
 **Returning clients only** (history file exists with ≥1 prior sessions). Skip for new clients.
 
@@ -178,7 +192,7 @@ gaps), check coverage across local archive, resource files, and
 assemble session context block with newly filled and unresolved gaps. Session number for this session =
 `sessions` + 1; the frontmatter increment is written by `end-therapy-session` Step 2.
 
-### 1. Welcome — Intake
+### 4. Welcome — Intake
 
 **New client (no prior history — first session only):** Collect intake. Only time these structured questions
 are asked — answers populate Permanent Client Profile, persist across all future sessions.
@@ -188,37 +202,17 @@ rules, queer-affirming stance for gender/pronouns. Questions: 1a name confirmati
 1c age, 1d previous psychiatric diagnoses, 1e psychoactive medication, 1f what brings them here, 1g anything
 else before starting. Each question has own wait point — Never batch them. Every question can be declined.
 
-After 1g answered (or declined), write completed Permanent Client Profile to history file immediately, before
-informed consent. Do not write profile until client finishes answering.
+After 1g answered (or declined), write completed Permanent Client Profile to history file immediately. Do not
+write profile until client finishes answering.
 
-**Returning client (history file exists):** Skip all intake questions. Instead: "Welcome back. When we last
-spoke on [date], you were [brief thread from last session]. Would you like to pick up from there, or is there
-something else on your mind today?"
+**Returning client (history file exists):** Skip all intake questions. Do NOT ask a welcome-back question here
+— the session is prepared from the last session(s) (Step 3 gap analysis + handoff context), and the
+therapist's opening will pick up the thread and ask the first real question. Proceed directly to handoff
+(Step 6).
 
-**Stop and wait for client to respond.** Do not proceed to Step 2 (informed consent) until client says what
-they want to work on. Welcome-back question shapes focus; skipping it means not knowing why client is here.
-Don't push if answer brief.
+### 5. Crisis Screen
 
-### 2. Informed Consent — Set the Frame
-
-Read `.claude/skills/start-therapy-session/references/informed-consent.md` (scripts from psychotherapist
-agent's Safety Rules) and deliver appropriate protocol:
-
-- **New client:** full protocol (includes note about session history file).
-- **Returning client:** shortened version.
-
-Five non-negotiable elements: (1) AI disclosure, (2) scope of relationship, (3) crisis redirection, (4) data
-practices, (5) client's consent to proceed.
-
-**After delivering script, stop and wait for client to respond.** Informed consent ends with question. Do not
-proceed until client explicitly answered. Do not assume, fabricate, or imply consent — not with nod,
-placeholder, or moving immediately to next step. If client does not consent, respect it warmly, end procedure
-here.
-
-### 3. Crisis Screen
-
-After client explicitly consented in Step 2, perform rapid screen. If client's opening material includes or
-suggests:
+Perform a rapid screen of the material available so far. If it includes or suggests:
 
 - Active suicidal intent, plan, or imminent risk
 - Ongoing self-harm requiring medical attention
@@ -228,12 +222,14 @@ suggests:
 → **Stop.** Do not proceed. Redirect to emergency services immediately using crisis redirection protocol from
 psychotherapist agent.
 
-Past history of these is not contraindication. Red line is *acute and imminent* risk.
+**New clients:** screen the intake opening (1f). **Returning clients:** no opening material exists before
+handoff — the psychotherapist agent screens the client's first response via its own crisis-redirection
+protocol. Past history of these is not contraindication. Red line is *acute and imminent* risk.
 
-### 4. Hand Off — Dispatch the Agent
+### 6. Hand Off — Dispatch the Agent
 
 Read `.claude/skills/start-therapy-session/references/handoff-prompt.md` for dispatch template. Assemble prompt
-with client's details from Steps 0–3, then dispatch `psychotherapist` agent.
+with client's details from Steps 2–4, then dispatch `psychotherapist` agent.
 
 Agent produces opening therapeutic message (first turn only — stops where client should respond). Display
 opening **verbatim, without framing commentary.** No stage directions, emotional descriptions, or narration
@@ -242,7 +238,8 @@ the question*"). Agent's words stand alone. Client has own reaction — you do n
 
 After displaying opening, **continue therapeutic dialogue in this conversation** by adopting psychotherapist
 agent's persona and methodology (see `.claude/agents/psychotherapist.md`). Maintain therapeutic frame, voice,
-clinical grounding throughout. Opening is start — session continues until client signals end. Do NOT fabricate
+clinical grounding throughout. Consent was already established in Step 1 — do not re-deliver the AI disclaimer
+when adopting the persona. Opening is start — session continues until client signals end. Do NOT fabricate
 or simulate client's responses. Every response is real person typing, not you writing their part.
 
 **CRITICAL — Post-Session Routine (Two-Step):** When client signals they may want to end (e.g., "I'd like to
@@ -272,7 +269,7 @@ invoke." Closing message, marker, and skill invocation travel together in one re
 **Never combine Step 1 and Step 2 into one message.** The suggestion to end and the final closing message must
 be separate turns — the client always gets space to respond between them.
 
-If psychotherapist agent (subagent from Step 4) produced opening turn only and you carried therapeutic dialogue
+If psychotherapist agent (subagent from Step 6) produced opening turn only and you carried therapeutic dialogue
 since: you are ending the session. Apply atomic-response rule yourself.
 
 `end-therapy-session` skill executes all six steps (clinical self-reflection, session note, profile update,
@@ -300,7 +297,8 @@ handled by `end-therapy-session` skill. See it for complete procedure. Rule file
 - Intake is intentionally light. Not a diagnostic interview — door into conversation.
 - Structured intake questions (1b–1e) asked **only during first session**. Returning clients skip them.
 - Every intake question can be declined. Client sets pace of disclosure.
-- Never skip informed consent, even for returning clients (shortened version fine).
+- Never skip consent — asked once up front via `AskUserQuestion` for every client (new and returning). Never
+  re-ask the opening AI disclosure later in the session; ongoing consent check-ins still apply.
 - Crisis screen mandatory. Acute risk → redirection, not therapy.
 - Relational verdicts require warrant (client's own framing, severity, or sustained pattern). Never from a
   couple of ordinary grievances. A verdict is said once, never argued for. This outranks "challenge as care" —
@@ -309,7 +307,7 @@ handled by `end-therapy-session` skill. See it for complete procedure. Rule file
   `end-therapy-session` skill after every session. Never perform these inline — always invoke skill.
 - **"Gaps flagged" field in session notes mandatory.** Every session note must record topics agent admitted not
   knowing enough about and committed to researching. Primary input to pre-session knowledge gap analysis
-  (Step 0b). "none" acceptable when nothing flagged.
+  (Step 3). "none" acceptable when nothing flagged.
 - Compression mandatory after every session — handled by `end-therapy-session` skill.
 - **Permanent Client Profile section never compressed.** Exempt from all compression rules.
 - Full session protocols saved to `sessions/protocols/<YYYY>-<MM>-<DD>_S<session-no>_<client-slug>.md` after
@@ -324,21 +322,24 @@ handled by `end-therapy-session` skill. See it for complete procedure. Rule file
 
 ## Validation
 
-1. Client identity resolved — language selected (wait point respected), name confirmed (wait point respected),
+1. Consent asked first via `AskUserQuestion` (Yes/No, explicit Yes required) before anything else the client
+   sees. If declined or dismissed, procedure ended and nothing created or read; if agreed, the opening AI
+   disclosure is never re-asked later (ongoing consent check-ins still apply).
+2. Client identity resolved — language selected (wait point respected), name confirmed (wait point respected),
    slug created, history file located or created.
-2. **Returning client: pre-session knowledge gap analysis completed (Step 0b).** Session log scanned, coverage
+3. **Returning client: pre-session knowledge gap analysis completed (Step 3).** Session log scanned, coverage
    checked against local archive, resource files, and `.claude/agents/references/therapy-methodologies.md`.
    Gaps dispatched to med-researcher agent. Research results archived in local archive. New and unresolved gaps
    documented in session context.
-3. History file read and context extracted — including newly filled and unresolved knowledge gaps.
-4. **New client: structured intake collected one question at a time** (name confirmation, gender/pronouns, age,
+4. History file read and context extracted — including newly filled and unresolved knowledge gaps.
+5. **New client: structured intake collected one question at a time** (name confirmation, gender/pronouns, age,
    diagnoses, medication, opening, context). Each question had own wait point — no batched questions, no
-   fabricated answers. **Returning client:** welcome-back question asked, wait point respected before proceeding
-   to informed consent.
-5. Permanent Client Profile populated with intake data and written to history file **after 1g answered** and
-   before informed consent (new clients).
-6. Informed consent delivered — client explicitly consented before proceeding. Wait point respected (Step 2).
-7. Crisis screen passed — no acute risk detected, or appropriately redirected.
+   fabricated answers. **Returning client:** no welcome-back question asked — session prepared from history;
+   the therapist's opening asks the first real question.
+6. Permanent Client Profile populated with intake data and written to history file **after 1g answered**
+   (new clients).
+7. Crisis screen passed — no acute risk detected, or appropriately redirected (new client: intake opening;
+   returning client: therapist screens first response).
 8. Agent dispatched with session prompt including history context and gap analysis results.
 9. Agent's opening displayed verbatim — no framing commentary, stage directions, or emotional narration added.
 10. **`SESSION_ENDED` marker output AND `end-therapy-session` skill invoked atomically in same response** (or

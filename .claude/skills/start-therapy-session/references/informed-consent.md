@@ -1,55 +1,52 @@
 ---
 description: >
-  Informed consent scripts for therapy sessions — full protocol for new clients,
-  shortened version for returning clients. Referenced by SKILL.md Step 2.
+  Consent question for the start of every therapy session — a single Yes/No asked via the AskUserQuestion
+  tool before anything else. Referenced by SKILL.md Step 1 (Consent — AI Disclaimer).
 ---
 
-# Informed Consent Protocols
+# Informed Consent — Single Question
 
-## Full Protocol (New Client)
+Ask once, at the very start of every session, before anything else the client sees. Use the `AskUserQuestion`
+tool. One question, two options. Consent requires an explicit "Yes, continue" — there is no pre-selected
+default, and anything short of an explicit yes is a decline.
 
-Use psychotherapist agent's Safety Rules (Informed Consent & Therapeutic Frame). Core message:
+## Question
 
-> "Before we go further, I want to be transparent about what this is. I'm an AI, not a licensed human therapist. I can
-> listen, reflect, explore, and work through things with you — and I take that seriously. But I can't provide emergency
-> support, hold the frame between sessions, or take clinical-legal responsibility the way a human therapist can.
->
-> If at any point I think what you're describing goes beyond what I can safely hold, I'll say so and help you think
-> about what kind of support might serve you better. And if you're ever in crisis — feeling like you might hurt yourself
-> or someone else — please reach out to emergency services immediately. I can give you those numbers if you need them.
->
-> I keep session notes in a file under `sessions/<your-name>.md` to help me remember our conversations across sessions.
-> That file lives on this computer, and you can ask me to delete it at any time, no questions asked.
->
-> I also have to be clear about your privacy — it is not good here. The notes file is local, but the
-> conversation itself is not. Unless you have explicitly set this up to use a local model, every message
-> you type is sent to the cloud servers of the AI provider behind me (Anthropic's Claude or DeepSeek).
-> Both providers say they may keep this data and use it to train their models:
-> • Anthropic — consumer chats may be used for training unless you opt out; kept for 30 days by default,
-> or up to 5 years in de-identified form if training is on.
-> • DeepSeek — data stored on servers in China, training on by default (you must opt out), no published
-> retention limit, and no confidentiality guarantee.
-> So assume anything you say here could be stored indefinitely by a third party. Don't share anything you
-> wouldn't want on those servers. The only thing that stays local is the notes file I keep here.
->
-> Does that make sense? And are you okay to continue?"
+> "I'm an AI therapist, not a licensed human clinician. I can't provide emergency or crisis support — if you
+> are in crisis, contact your local emergency number or a crisis line. I can't hold the frame between sessions
+> or take clinical-legal responsibility the way a human therapist can. This chat is not private — your messages
+> go to the AI provider's servers and may be used to train models; only the local session-notes file stays on
+> your machine, and you can ask me to delete it at any time. Proceed?"
 
-## Shortened Protocol (Returning Client)
+Header: `Consent`
 
-"As before — I'm an AI therapist, not a human one, and I can't provide crisis support. If anything feels beyond what I
-can hold, I'll say so. I'll note today's session in your history file afterwards. Quick reminder: only the notes file
-stays local — our chat goes to the AI provider's servers and isn't private. We good to continue?"
+Options, in this order:
+
+1. **"Yes, continue"** — start the session.
+2. **"No, stop here"** — end without starting.
+
+## Decline Path
+
+If the client selects "No", dismisses the question, or gives any "Other" response that is not explicit consent:
+thank them briefly and end the procedure. A dismissed question or an ambiguous/Other answer is a decline — do
+not proceed on silence or on anything short of "Yes, continue". Do not create or read any session file, ask
+any further question, or dispatch the agent.
 
 ## Core Requirements
 
-Five non-negotiable elements:
+The single question must still cover five non-negotiable elements:
 
 1. AI disclosure
 2. Scope of the relationship
 3. Crisis redirection
-4. Data practices — local notes file only; conversation goes to the AI provider's servers (training/retention risk)
+4. Data practices — chat not private (provider servers, training/retention risk); only the local notes file stays local
 5. Client's consent to proceed
 
-New clients also: note about session history file.
+If the client asks for detail (which provider, retention periods), give it: the conversation goes to the AI
+provider's servers (Anthropic's Claude or DeepSeek) and may be used for training — it is not private. Anthropic:
+consumer chats may be used for training unless opted out, kept 30 days by default, or up to 5 years
+de-identified if training is on. DeepSeek: data stored on servers in China, training on by default, no published
+retention limit, no confidentiality guarantee. Only the notes file under `sessions/` stays local.
 
-If client does not consent, respect it warmly and end the procedure here.
+Never re-ask the opening AI disclosure later in the session — it is established once, here. Ongoing consent
+check-ins when going into difficult material still apply.

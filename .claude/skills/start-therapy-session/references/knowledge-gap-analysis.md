@@ -1,7 +1,7 @@
 ---
 description: >
   Pre-session knowledge gap analysis procedure for returning therapy clients. Read when preparing for a returning
-  client session (Step 0b of start-therapy-session). Scans session history for uncovered topics, checks coverage
+  client session (Step 3 of start-therapy-session). Scans session history for uncovered topics, checks coverage
   across the local archive, resource files, and `.claude/agents/references/therapy-methodologies.md`,
   dispatches med-researcher agent for gaps.
 ---
@@ -14,7 +14,7 @@ Before the session begins, the agent must fill any knowledge gaps identified in 
 a therapist who never learns from their clients is a deteriorating one. Each client should leave the knowledge base broader
 than it was before.
 
-## 0b-i. Scan for Knowledge Gaps
+## 3-i. Scan for Knowledge Gaps
 
 Read the full session history. For every session note, identify:
 
@@ -32,7 +32,7 @@ Read the full session history. For every session note, identify:
   similar. These are clinical commitments that must be honored. If the therapist said "I'll look into that" or
   "let me bring you more on that next time," it counts as a pending psychoeducation topic.
 
-## 0b-ii. Check Coverage
+## 3-ii. Check Coverage
 
 For each identified item, check whether the knowledge base has adequate coverage:
 
@@ -46,7 +46,7 @@ For each identified item, check whether the knowledge base has adequate coverage
 An item has **adequate coverage** if at least one of these three sources provides substantive clinical information —
 not just a passing mention, but enough to inform competent therapeutic work.
 
-## 0b-iii. Dispatch Research for Gaps
+## 3-iii. Dispatch Research for Gaps
 
 For every item with inadequate coverage, dispatch the `med-researcher` agent with a focused, well-scoped prompt. Examples:
 
@@ -60,14 +60,14 @@ For every item with inadequate coverage, dispatch the `med-researcher` agent wit
 > "Client mentioned [medication M]. Research and archive: mechanism of action, indications, common side effects, evidence
 > quality, and interactions relevant to [client's other conditions/medications]."
 
-Run these research dispatches **before proceeding to Step 1**. The med-researcher agent archives papers in the local archive,
-populating the knowledge base for this and all future sessions. This takes a few minutes — the client is not waiting yet;
-this is pre-session preparation.
+Run these research dispatches **before the session handoff (Step 6)**. The med-researcher agent archives papers in the
+local archive, populating the knowledge base for this and all future sessions. This takes a few minutes — the client
+has already consented and may be waiting, so keep the pause brief and do not start the session on a partial knowledge base.
 
 If the med-researcher agent cannot find adequate evidence on a topic, note this honestly: "Research was attempted on [X]
 but no high-quality evidence was found. This limitation should be disclosed to the client if the topic arises."
 
-## 0b-iv. Prepare Session Context
+## 3-iv. Prepare Session Context
 
 After the gap analysis is complete (or if skipped for a new client), extract key information for the session:
 
