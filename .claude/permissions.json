@@ -72,6 +72,7 @@
       "^uv run lint-md(\\s|$)",
       "^uv run pre-commit(\\s|$)",
       "^uv run test(\\s|$)",
+      "^(?:\\./)?\\.claude/scripts/bwrap-pytest\\.sh(\\s|$)",
       "^python3? -m json\\.tool(\\s|$)",
       "^html2text(\\s|$)",
       "^printenv CLAUDE_EFFORT$",
@@ -90,7 +91,12 @@
       "\\bjq\\b.*med-db/",
       "\\bsed\\b.*med-db/",
       "\\bawk\\b.*med-db/",
-      "rg.*med-db/"
+      "rg.*med-db/",
+      "(^|[;&|])\\s*pytest(\\s|$)",
+      "(^|[;&|])\\s*uv run pytest(\\s|$)",
+      "(^|[;&|])\\s*python -m pytest(\\s|$)",
+      "(^|[;&|])\\s*python3 -m pytest(\\s|$)",
+      "(^|[;&|])\\s*uv run --project .* pytest(\\s|$)"
     ]
   }
 }

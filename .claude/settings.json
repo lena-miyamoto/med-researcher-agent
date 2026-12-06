@@ -1,6 +1,10 @@
 {
   "permissions": {
     "allow": [
+      "Bash(.claude/scripts/bwrap-pytest.sh)",
+      "Bash(.claude/scripts/bwrap-pytest.sh *)",
+      "Bash(./.claude/scripts/bwrap-pytest.sh)",
+      "Bash(./.claude/scripts/bwrap-pytest.sh *)",
       "WebFetch(domain:api.crossref.org)",
       "WebFetch(domain:api.openalex.org)",
       "WebFetch(domain:api.semanticscholar.org)",
