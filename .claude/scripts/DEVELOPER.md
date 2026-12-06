@@ -13,7 +13,11 @@ stack.** Agents and skills must never manipulate the archive directly — all ac
 
 ## Development Workflow
 
-- **`uv run test`** after editing any `*.py` file. No other test invocation. **Full suite must pass** — if any
+- **`.claude/scripts/bwrap-pytest.sh`** after editing any `*.py` file, when `bwrap` is on PATH
+  (`command -v bwrap`); otherwise fall back to `uv run test` from the repo root. Execute the
+  wrapper directly — never through `sh`, `bash`, `uv run`, or another program. No other test
+  invocation. Run it bare, repo-relative, as a single command — no pipe, `&&`/`;` chaining,
+  shell/`uv` prefix, absolute path, or second command. **Full suite must pass** — if any
   test fails, the change is not done. Evaluate each failure: logic changed → test adapts; or real
   regression surfaced. Do not ship code with known failures unless the user explicitly approves them.
   Spot-checking touched files insufficient — refactor in one module can break distant tests through

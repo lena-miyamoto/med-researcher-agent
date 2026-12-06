@@ -6,9 +6,16 @@
 - No direct filesystem access to `med-db/` — exclusive domain of the `med-db` skill. Tool layer is only interface.
 - After edits to any `*.md`: `uv run lint-md` (or `--fix`). **Never run `uv run rumdl` directly**.
 - After edits to `*.md` under `./med-db/`: also `uv run lint-md --fix-source-md <PATH>` on changed file or containing archive dir.
-- Canonical test command after editing any `*.py`: `uv run test`.
+- Canonical test command after editing any `*.py`: `.claude/scripts/bwrap-pytest.sh`, but only when `bwrap` is on PATH (`command -v bwrap`).
+  - All Python tests live under `tests/` and run in the root project.
+  - Execute the script directly — it has a working shebang; never call it through `sh`, `bash`, `uv run`, or any other program.
+  - Without `bwrap`, fall back to `uv run test` from the repo root.
+  - When the wrapper is available, never run bare `pytest` — it bypasses the read-only, network-isolated sandbox.
+- **Run the wrapper bare — this is the only sanctioned invocation.** The permission allow rule matches the wrapper as a single leaf command plus its arguments → the wrapper binary must start the command line, repo-relative (`.claude/scripts/…` or `./.claude/scripts/…`); its own arguments — pytest filters — are allowed.
+  - Forbidden: pipe (`| tail`), chain (`&&`, `||`, `;`), shell or runner prefix (`sh`, `bash`, `uv run`, …), absolute path, second command on the line.
+  - Anything else adds an unallowed leaf command or an unmatched path → the hook prompts instead of running.
 - Lint/format: `uv run lint` and `uv run format` (default `.claude/scripts` + `tests`; `--fix` to autofix; paths to override).
-- Diagnose repo Python bugs through test harness: write regression test, run `uv run test`, fix, re-run. Never poke script internals with inline interpreter or throwaway script.
+- Diagnose repo Python bugs through test harness: write regression test, run `.claude/scripts/bwrap-pytest.sh` (`uv run test` without `bwrap`), fix, re-run. Never poke script internals with inline interpreter or throwaway script.
 
 ## Source Of Truth
 

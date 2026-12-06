@@ -35,8 +35,10 @@ Other skills (`analyze-med-claims`, `create-diet-plan`, `start-therapy-session`)
 - The archive is a black box: **every read** goes through `uv run med-db-query ...` or
   `uv run med-db-lookup* ...` and **every write** goes through `uv run med-db ...` or
   `uv run med-db-download-* ...`. There are zero exceptions.
-- Do not run repo scripts with `python`, `python3`, direct script paths, absolute paths,
-  or shebang execution. All repo Python tools run through `uv run ...` from the repo root.
+- Do not run repo **Python** scripts with `python`, `python3`, direct script paths, absolute
+  paths, or shebang execution. All repo Python tools run through `uv run ...` from the repo
+  root. The only exception is `.claude/scripts/bwrap-pytest.sh`, a shell wrapper run directly
+  per `CLAUDE.md`.
 - **If the `uv run` tools don't support a query pattern you need, report it — do not work
   around it with inline code.**
 
@@ -190,8 +192,8 @@ For partial code matches, all matching titles are printed one per line.
 
 ## Command Reference
 
-All scripts must be invoked via `uv run` from the repo root. Query and lookup scripts
-default to JSON. Use `--format text` for human-readable output, or an extraction flag
+All repo Python scripts must be invoked via `uv run` from the repo root (test wrapper
+excepted). Query and lookup scripts default to JSON. Use `--format text` for human-readable output, or an extraction flag
 (`--identifiers-only`, `--title-only`, `--abstract-only`, `--names-only`, `--locations-only`)
 to get a single field as plain text — no `jq`, `python3 -c`, or `grep` needed.
 
@@ -319,13 +321,13 @@ stage-3 authoritative source. Both default to JSON (`--format text` for readable
 
 ### Maintenance
 
-| Operation             | Command                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| Integrity check       | `uv run med-db-integrity-check --med-db med-db`                                                  |
-| Integrity check JSON  | `uv run med-db-integrity-check --med-db med-db --format json`                                    |
-| All tests             | `uv run test`                                                                                    |
+| Operation            | Command                                                                      |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Integrity check      | `uv run med-db-integrity-check --med-db med-db`                              |
+| Integrity check JSON | `uv run med-db-integrity-check --med-db med-db --format json`                |
+| All tests            | `.claude/scripts/bwrap-pytest.sh` (when `bwrap` on PATH; else `uv run test`) |
 
 ### Lint Rules
 
 Follow `CLAUDE.md` (Command Contract section) for `uv run lint-md` and
-`uv run test` invocation rules.
+`.claude/scripts/bwrap-pytest.sh` invocation rules.
